@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -33,6 +36,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -40,6 +44,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.RadioButton
@@ -47,20 +52,21 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import id.web.izs.sshclient.core.config.ForwardedPort
 import id.web.izs.sshclient.core.config.LoginScript
@@ -708,6 +714,20 @@ private fun GeneralTab(
     onUseSavedKey: () -> Unit,
 ) {
     var showColour by remember { mutableStateOf(false) }
+    val passwordState = rememberTextFieldState(if (passwordTouched) passwordText else "")
+    val currentPassword by rememberUpdatedState(if (passwordTouched) passwordText else "")
+    val currentOnPassword by rememberUpdatedState(onPassword)
+    LaunchedEffect(passwordTouched, passwordText) {
+        val expected = if (passwordTouched) passwordText else ""
+        if (passwordState.text.toString() != expected) {
+            passwordState.setTextAndPlaceCursorAtEnd(expected)
+        }
+    }
+    LaunchedEffect(passwordState) {
+        snapshotFlow { passwordState.text.toString() }.collect { text ->
+            if (text != currentPassword) currentOnPassword(text)
+        }
+    }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(
             value = name, onValueChange = onName,
@@ -758,9 +778,8 @@ private fun GeneralTab(
     // to set — the whole row hides instead of accepting an unkeyable secret.
     if (user.isNotBlank()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            OutlinedTextField(
-                value = if (passwordTouched) passwordText else "",
-                onValueChange = onPassword,
+            OutlinedSecureTextField(
+                state = passwordState,
                 label = { Text("Password") },
                 placeholder = {
                     Text(
@@ -772,8 +791,8 @@ private fun GeneralTab(
                     )
                 },
                 modifier = Modifier.weight(1f),
-                singleLine = true,
-                visualTransformation = if (reveal) VisualTransformation.None else PasswordVisualTransformation(),
+                textObfuscationMode = if (reveal) TextObfuscationMode.Visible
+                else TextObfuscationMode.Hidden,
                 // Keep password keyboard (no predictions) even while revealed.
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 trailingIcon = {

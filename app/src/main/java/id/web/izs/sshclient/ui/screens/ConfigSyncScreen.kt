@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
@@ -24,6 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,8 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import id.web.izs.sshclient.core.config.RawConfigStore
@@ -70,7 +72,12 @@ fun ConfigSyncScreen(
     // disk, so no reset-while-typing).
     val yamlTarget = state.loaded?.domain?.configSync
     var host by remember(yamlTarget?.host) { mutableStateOf(yamlTarget?.host ?: "") }
-    var token by remember(yamlTarget?.token) { mutableStateOf(yamlTarget?.token ?: "") }
+    val tokenState = rememberTextFieldState(yamlTarget?.token ?: "")
+    val token = tokenState.text.toString()
+    LaunchedEffect(yamlTarget?.token) {
+        val expected = yamlTarget?.token ?: ""
+        if (tokenState.text.toString() != expected) tokenState.setTextAndPlaceCursorAtEnd(expected)
+    }
     var showToken by remember { mutableStateOf(false) }
     var items by remember { mutableStateOf<List<RemoteConfigMeta>?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -264,14 +271,12 @@ fun ConfigSyncScreen(
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
         )
-        OutlinedTextField(
-            value = token,
-            onValueChange = { token = it },
+        OutlinedSecureTextField(
+            state = tokenState,
             label = { Text("Secret sync token") },
             modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            visualTransformation = if (showToken) VisualTransformation.None
-            else PasswordVisualTransformation(),
+            textObfuscationMode = if (showToken) TextObfuscationMode.Visible
+            else TextObfuscationMode.Hidden,
             // Keep password keyboard (no predictions) even while revealed.
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             trailingIcon = {

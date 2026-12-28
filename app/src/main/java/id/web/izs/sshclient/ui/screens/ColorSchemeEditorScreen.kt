@@ -32,7 +32,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -172,7 +173,10 @@ fun ColorSchemeEditorScreen(
     var showUnlock by remember { mutableStateOf(false) }
     var pendingRetry by remember { mutableStateOf<(() -> Unit)?>(null) }
     val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
 
     val draft = remember(name, slots.toMap()) { draftToScheme(name, slots) }
     val issues = remember(draft) { draft?.let { schemeReadabilityIssues(it) } ?: emptyList() }

@@ -27,15 +27,17 @@ val versionCodeOverride = (findProperty("versionCodeOverride") as String?)
 
 android {
     namespace = "id.web.izs.sshclient"
-    // compileSdk 37 is required by okhttp 5.x; targetSdk stays 36 for stable runtime behavior.
+    // compileSdk 37 is required by okhttp 5.x; Compose 1.13 requires 37.1+ (37.2 is the installed minor).
+    // targetSdk stays 36 for stable runtime behavior.
     compileSdk = 37
+    compileSdkMinor = 2
 
     defaultConfig {
         applicationId = "id.web.izs.sshclient"
         minSdk = 26
         targetSdk = 36
         versionCode = versionCodeOverride ?: 1
-        versionName = versionNameOverride ?: "1.3.0"
+        versionName = versionNameOverride ?: "1.4.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

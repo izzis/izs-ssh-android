@@ -958,7 +958,7 @@ class SshSessionViewModel : ViewModel() {
     override fun onCleared() {
         synchronized(poolGuard) {
             sftpManagers.values.toList().also { sftpManagers.clear() }
-        }.forEach { runCatching { it.cancelAll() } }
+        }.forEach { try { it.cancelAll() } catch (_: Exception) {} }
         for ((_, h) in _sessions) {
             try { h.connectJob?.cancel() } catch (_: Exception) { }
             try { h.collectJob?.cancel() } catch (_: Exception) { }

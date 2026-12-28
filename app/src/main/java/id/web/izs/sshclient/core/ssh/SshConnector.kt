@@ -20,7 +20,7 @@ import javax.crypto.KeyAgreement
 import kotlin.concurrent.thread
 
 /**
- * Koneksi SSH v1 via sshj 0.40.0 (aktif maintained, ed25519 + KEX modern).
+ * Koneksi SSH v1 via sshj 0.50.0 (aktif maintained, ed25519 + KEX modern).
  *
  * Honored profile options: host/port/user/auth (+vault secrets), readyTimeout,
  * keepaliveInterval + keepaliveCountMax (SSH_MSG_IGNORE heartbeats, the

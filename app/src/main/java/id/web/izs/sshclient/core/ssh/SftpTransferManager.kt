@@ -57,7 +57,7 @@ class SftpTransferManager(private val scope: CoroutineScope) {
         require(remote.isNotBlank()) { "Remote path is empty" }
         val name = remote.substringAfterLast('/').takeIf { it.isNotBlank() } ?: remote
         val id = track(name, Direction.DOWNLOAD, onSettled = { status ->
-            if (status != Status.DONE) runCatching { local.delete() }
+            if (status != Status.DONE) try { local.delete() } catch (_: Exception) {}
         }) { onProgress ->
             SftpTransfer.download(client, remote, local, onProgress)
         }
@@ -109,7 +109,7 @@ class SftpTransferManager(private val scope: CoroutineScope) {
             // Uploads never have dests; taken ones already removed.
             val dead = list.map { it.id }.toSet() - running.map { it.id }.toSet()
             synchronized(guard) {
-                dead.forEach { dests.remove(it)?.let { f -> runCatching { f.delete() } } }
+                dead.forEach { dests.remove(it)?.let { f -> try { f.delete() } catch (_: Exception) {} } }
             }
             running
         }
@@ -152,7 +152,7 @@ class SftpTransferManager(private val scope: CoroutineScope) {
             } finally {
                 // Settle first, publish second: when the UI observes a
                 // terminal row, side-effects (cache cleanup) are done.
-                runCatching { onSettled(status) }
+                try { onSettled(status) } catch (_: Exception) {}
                 mark(id, status, error)
                 synchronized(guard) { jobs.remove(id) }
             }

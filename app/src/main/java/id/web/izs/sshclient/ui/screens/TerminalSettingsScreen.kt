@@ -13,6 +13,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Switch
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Keyboard
@@ -22,6 +26,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -29,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
@@ -50,6 +56,12 @@ const val SCROLLBACK_STEP = 1000
 const val SCROLLBACK_MAX = 100_000
 const val STEP_DELAY_STEP_MS = 20L
 
+private val DigitsOnlyInput = InputTransformation {
+    val text = asCharSequence()
+    val digits = buildString { text.forEach { if (it.isDigit()) append(it) } }
+    if (digits != text.toString()) replace(0, length, digits)
+}
+
 @Composable
 fun TerminalSettingsScreen(
     state: AppState,
@@ -57,9 +69,9 @@ fun TerminalSettingsScreen(
     onBack: () -> Unit,
 ) {
     var scrollback by remember { mutableIntStateOf(state.disk.terminalScrollback) }
-    var boxText by remember { mutableStateOf(scrollback.toString()) }
+    val boxState = rememberTextFieldState(scrollback.toString())
     var stepDelayMs by remember { mutableLongStateOf(state.disk.macroStepDelayMs) }
-    var delayText by remember { mutableStateOf(stepDelayMs.toString()) }
+    val delayState = rememberTextFieldState(stepDelayMs.toString())
     var maxSessions by remember { mutableIntStateOf(state.disk.maxSessions) }
     // terminal.showRecentProfiles (YAML, desktop Profiles > Advanced parity).
     // Absent key = desktop default; encrypted stores are desktop-edited.
@@ -90,15 +102,42 @@ fun TerminalSettingsScreen(
     fun commitScrollback(v: Int) {
         val c = v.coerceIn(0, SCROLLBACK_MAX)
         scrollback = c
-        boxText = c.toString()
+        if (boxState.text.toString() != c.toString()) boxState.setTextAndPlaceCursorAtEnd(c.toString())
         state.disk.terminalScrollback = c
     }
 
     fun commitStepDelay(v: Long) {
         val c = v.coerceIn(0L, MAX_MACRO_STEP_DELAY_MS)
         stepDelayMs = c
-        delayText = c.toString()
+        if (delayState.text.toString() != c.toString()) delayState.setTextAndPlaceCursorAtEnd(c.toString())
         state.disk.macroStepDelayMs = c
+    }
+
+    // Typed input: digits only, clamped live; an empty field keeps the last
+    // valid value saved until the user retypes.
+    LaunchedEffect(boxState) {
+        snapshotFlow { boxState.text.toString() }.collect { t ->
+            if (t == scrollback.toString()) return@collect
+            val v = t.toIntOrNull() ?: return@collect
+            val c = v.coerceIn(0, SCROLLBACK_MAX)
+            if (scrollback != c) {
+                scrollback = c
+                state.disk.terminalScrollback = c
+            }
+            if (t != c.toString()) boxState.setTextAndPlaceCursorAtEnd(c.toString())
+        }
+    }
+    LaunchedEffect(delayState) {
+        snapshotFlow { delayState.text.toString() }.collect { t ->
+            if (t == stepDelayMs.toString()) return@collect
+            val v = t.toLongOrNull() ?: return@collect
+            val c = v.coerceIn(0L, MAX_MACRO_STEP_DELAY_MS)
+            if (stepDelayMs != c) {
+                stepDelayMs = c
+                state.disk.macroStepDelayMs = c
+            }
+            if (t != c.toString()) delayState.setTextAndPlaceCursorAtEnd(c.toString())
+        }
     }
 
     // Desktop parity (ngModelChange=config.save()): applies live, no Save
@@ -188,16 +227,10 @@ fun TerminalSettingsScreen(
             // Same look as the font row above: borderless number (tap to
             // type any value), not a boxed field.
             BasicTextField(
-                value = boxText,
-                onValueChange = { t ->
-                    // Digits only; empty lets the user clear before retyping
-                    // (last valid value stays saved until valid input lands).
-                    val digits = t.filter { it.isDigit() }
-                    boxText = digits
-                    digits.toIntOrNull()?.let { commitScrollback(it) }
-                },
+                state = boxState,
+                inputTransformation = DigitsOnlyInput,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 textStyle = MaterialTheme.typography.titleLarge.copy(
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
@@ -237,14 +270,10 @@ fun TerminalSettingsScreen(
                 Icon(Icons.Filled.Remove, contentDescription = "Decrease")
             }
             BasicTextField(
-                value = delayText,
-                onValueChange = { t ->
-                    val digits = t.filter { it.isDigit() }
-                    delayText = digits
-                    digits.toLongOrNull()?.let { commitStepDelay(it) }
-                },
+                state = delayState,
+                inputTransformation = DigitsOnlyInput,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 textStyle = MaterialTheme.typography.titleLarge.copy(
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,

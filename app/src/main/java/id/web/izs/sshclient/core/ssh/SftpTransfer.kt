@@ -102,7 +102,7 @@ object SftpTransfer {
             // (Fires on normal completion too; then everything is already
             // closed and the call below is a swallowed no-op.)
             job?.invokeOnCompletion {
-                runCatching { c.close() }
+                try { c.close() } catch (_: Exception) {}
             }
             val f = c.open(remote, EnumSet.of(OpenMode.READ))
             rf = f
@@ -127,7 +127,7 @@ object SftpTransfer {
             // Cancelled: the partial file must not survive (a half file
             // looks complete but is corrupt). Best-effort delete, then
             // surface user-cancel by type.
-            runCatching { local.delete() }
+            try { local.delete() } catch (_: Exception) {}
             throw e
         } catch (e: IllegalArgumentException) {
             throw e
@@ -135,7 +135,7 @@ object SftpTransfer {
             // Close-induced failure while cancelled IS a user cancel (the
             // channel close above), not an error — surface by type.
             if (job?.isCancelled == true) {
-                runCatching { local.delete() }
+                try { local.delete() } catch (_: Exception) {}
                 throw CancellationException("Transfer cancelled")
             }
             throw IllegalStateException("SFTP download failed: ${e.message ?: e::class.simpleName}")
@@ -143,9 +143,9 @@ object SftpTransfer {
             // Abort + close only — never throw from here. The source file
             // (upload) is never touched; the partial destination
             // (download) is deleted on the cancel paths above.
-            runCatching { out?.close() }
-            runCatching { rf?.close() }
-            runCatching { sftp?.close() }
+            try { out?.close() } catch (_: Exception) {}
+            try { rf?.close() } catch (_: Exception) {}
+            try { sftp?.close() } catch (_: Exception) {}
         }
     }
 
@@ -169,7 +169,7 @@ object SftpTransfer {
             val c = client.newSFTPClient()
             sftp = c
             job?.invokeOnCompletion {
-                runCatching { c.close() }
+                try { c.close() } catch (_: Exception) {}
             }
             val f = c.open(remote, EnumSet.of(OpenMode.WRITE, OpenMode.CREAT, OpenMode.TRUNC))
             rf = f
@@ -203,9 +203,9 @@ object SftpTransfer {
             // Abort + close only — never throw from here. The local source
             // is never touched; a partial remote file is truncated by the
             // next upload.
-            runCatching { ins?.close() }
-            runCatching { rf?.close() }
-            runCatching { sftp?.close() }
+            try { ins?.close() } catch (_: Exception) {}
+            try { rf?.close() } catch (_: Exception) {}
+            try { sftp?.close() } catch (_: Exception) {}
         }
     }
 }

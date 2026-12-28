@@ -653,10 +653,10 @@ countered in four layers:
 
 ## 10. Build & diagnostics
 
-- Gradle 9.7.1, AGP 9.4.0, Kotlin 2.4.20, Compose BOM 2026.08.00,
-  navigation 2.10.0, OkHttp 5.5.0, SnakeYAML 2.7, tink-android 1.23.0,
-  sshj 0.40.0, BC 1.85.x, lifecycle-viewmodel(-ktx) 2.11.0.
-- compileSdk 37, targetSdk 36, minSdk 26. Manifest
+- Gradle 9.9.4, AGP 9.5.3, Kotlin 2.5.0, Compose BOM 2026.12.00,
+  navigation 2.10.2, OkHttp 5.5.1, SnakeYAML 2.7, tink-android 1.24.0,
+  sshj 0.50.0, BC 1.87, lifecycle-viewmodel(-ktx) 2.11.1.
+- compileSdk 37.2, targetSdk 36, minSdk 26. Manifest
   `windowSoftInputMode="adjustResize"`, label `izs SSH`.
 - `./gradlew :app:assembleDebug` -> `app-debug.apk`; install with
   `adb install -r`, read logs with `adb logcat`, screenshot with

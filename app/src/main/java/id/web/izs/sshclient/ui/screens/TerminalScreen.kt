@@ -29,6 +29,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -53,6 +55,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
@@ -70,8 +73,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import id.web.izs.sshclient.ui.AuthPrompt
 import id.web.izs.sshclient.ui.UsernamePrompt
 import androidx.compose.ui.Modifier
@@ -2082,7 +2083,8 @@ private fun PasswordPromptDialog(
     onConnect: (password: String, remember: Boolean) -> Unit,
     onCancel: () -> Unit,
 ) {
-    var password by remember(prompt) { mutableStateOf(prompt.prefill ?: "") }
+    val passwordState = remember(prompt) { TextFieldState(prompt.prefill ?: "") }
+    val password = passwordState.text.toString()
     var showPassword by remember(prompt) { mutableStateOf(false) }
     var remember by remember(prompt) { mutableStateOf(true) }
     AlertDialog(
@@ -2091,14 +2093,12 @@ private fun PasswordPromptDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(prompt.error, color = MaterialTheme.colorScheme.error)
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = { password = it },
+                OutlinedSecureTextField(
+                    state = passwordState,
                     label = { Text("Password") },
                     modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    visualTransformation = if (showPassword) VisualTransformation.None
-                    else PasswordVisualTransformation(),
+                    textObfuscationMode = if (showPassword) TextObfuscationMode.Visible
+                    else TextObfuscationMode.Hidden,
                     // Keep password keyboard (no predictions) even while revealed.
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     trailingIcon = {
